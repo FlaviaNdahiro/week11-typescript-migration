@@ -48,7 +48,7 @@ describe("Booking slice", () => {
         email: "flavia@example.com",
       },
       step: 2,
-      status: "failed",
+      status: "failed" as const,
       reference: "RWX-123456",
       error: "Something went wrong.",
     };
@@ -76,7 +76,15 @@ describe("Booking slice", () => {
     const state = reducer(
       undefined,
       bookingSubmitted.fulfilled(
-        { reference: "RWX-123456" },
+        {
+          traveller: {
+            name: "Flavia",
+            email: "flavia@example.com",
+          },
+          activities: [],
+          reference: "RWX-123456",
+          timestamp: "2026-12-13T10:00:00.000Z",
+        },
         "request-1"
       )
     );
@@ -108,7 +116,7 @@ describe("Booking slice", () => {
         email: "flavia@example.com",
       },
       step: 3,
-      status: "succeeded",
+      status: "succeeded" as const,
       reference: "RWX-123456",
       error: null,
     };

@@ -7,6 +7,38 @@ import budgetReducer, {
   selectOverBudget,
   selectBudgetProgress,
 } from "./budgetSlice";
+import { store } from "../../app/store";
+import type { RootState } from "../../app/store";
+
+const activities: RootState["itinerary"]["activities"] = [
+  {
+    id: "activity-1",
+    title: "Visit Kigali",
+    dayId: "day-1",
+    cost: 15000,
+    image: "",
+    notes: "",
+    order: 1,
+  },
+  {
+    id: "activity-2",
+    title: "Visit Lake Kivu",
+    dayId: "day-1",
+    cost: 25000,
+    image: "",
+    notes: "",
+    order: 2,
+  },
+];
+
+const state: RootState = {
+  ...store.getState(),
+  budget: { total: 100000 },
+  itinerary: {
+    ...store.getState().itinerary,
+    activities,
+  },
+};
 
 describe("Budget tests", () => {
   it("returns initial budget", () => {
@@ -21,11 +53,6 @@ describe("Budget tests", () => {
     expect(budgetReducer(undefined, budgetSet(-500)).total).toBe(0);
   });
 
-  const state = {
-    budget: { total: 100000 },
-    itinerary: { activities: [{ cost: 15000 }, { cost: 25000 }] },
-  };
-
   it("selects total budget", () => {
     expect(selectTotalBudget(state)).toBe(100000);
   });
@@ -39,10 +66,12 @@ describe("Budget tests", () => {
   });
 
   it("detects overspending", () => {
-    expect(selectOverBudget({
+    const overspentState: RootState = {
+      ...state,
       budget: { total: 30000 },
-      itinerary: state.itinerary,
-    })).toBe(true);
+    };
+
+    expect(selectOverBudget(overspentState)).toBe(true);
   });
 
   it("calculates budget progress", () => {

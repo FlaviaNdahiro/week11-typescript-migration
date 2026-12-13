@@ -1,4 +1,3 @@
-
 import { describe, it, expect } from "vitest";
 import reducer, {
   activityAdded,
@@ -11,7 +10,15 @@ import reducer, {
   selectActivityCount,
 } from "./itinerarySlice";
 
-const makeActivity = (id, dayId, order) => ({
+import { store } from "../../app/store";
+import type { RootState } from "../../app/store";
+import type { ItineraryActivity } from "../../types/domain";
+
+const makeActivity = (
+  id: string,
+  dayId: string,
+  order: number
+): ItineraryActivity => ({
   id,
   title: `Activity ${id}`,
   dayId,
@@ -36,13 +43,14 @@ describe("Itinerary slice", () => {
     });
 
     const state = reducer(undefined, action);
+    const addedActivity = state.activities[0];
 
     expect(state.activities).toHaveLength(1);
-    expect(state.activities[0].title).toBe(
+    expect(addedActivity?.title).toBe(
       "Visit Volcanoes National Park"
     );
-    expect(state.activities[0].cost).toBe(500);
-    expect(state.activities[0].id).toBeDefined();
+    expect(addedActivity?.cost).toBe(500);
+    expect(addedActivity?.id).toBeDefined();
   });
 
   it("removes an activity", () => {
@@ -68,7 +76,7 @@ describe("Itinerary slice", () => {
       activityMoved({ id: "a1", dayId: "day-2" })
     );
 
-    expect(state.activities[0].dayId).toBe("day-2");
+    expect(state.activities[0]?.dayId).toBe("day-2");
   });
 
   it("updates activity notes", () => {
@@ -84,7 +92,7 @@ describe("Itinerary slice", () => {
       })
     );
 
-    expect(state.activities[0].notes).toBe(
+    expect(state.activities[0]?.notes).toBe(
       "Bring comfortable shoes"
     );
   });
@@ -106,8 +114,8 @@ describe("Itinerary slice", () => {
       (a, b) => a.order - b.order
     );
 
-    expect(ordered[0].id).toBe("a2");
-    expect(ordered[1].id).toBe("a1");
+    expect(ordered[0]?.id).toBe("a2");
+    expect(ordered[1]?.id).toBe("a1");
   });
 
   it("clears all activities", () => {
@@ -124,17 +132,21 @@ describe("Itinerary slice", () => {
   });
 
   it("selects activities and activity count", () => {
-    const state = {
+    const activities = [
+      makeActivity("a1", "day-1", 1),
+      makeActivity("a2", "day-2", 2),
+    ];
+
+    const state: RootState = {
+      ...store.getState(),
       itinerary: {
-        activities: [
-          makeActivity("a1", "day-1", 1),
-          makeActivity("a2", "day-2", 2),
-        ],
+        ...store.getState().itinerary,
+        activities,
       },
     };
 
+    
     expect(selectActivities(state)).toHaveLength(2);
     expect(selectActivityCount(state)).toBe(2);
   });
 });
-

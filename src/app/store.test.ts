@@ -1,22 +1,28 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+} from "vitest";
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-
-let storage;
+let storage = new Map<string, string>();
 
 describe("Redux store persistence", () => {
   beforeEach(() => {
     vi.resetModules();
 
-    storage = new Map();
+    storage = new Map<string, string>();
 
     vi.stubGlobal("localStorage", {
-      getItem: vi.fn((key) => storage.get(key) ?? null),
+      getItem: vi.fn((key: string) => storage.get(key) ?? null),
 
-      setItem: vi.fn((key, value) => {
+      setItem: vi.fn((key: string, value: string) => {
         storage.set(key, value);
       }),
 
-      removeItem: vi.fn((key) => {
+      removeItem: vi.fn((key: string) => {
         storage.delete(key);
       }),
 
@@ -71,10 +77,10 @@ describe("Redux store persistence", () => {
 
     const { store } = await import("./store");
 
+    const restoredActivity = store.getState().itinerary.activities[0];
+
     expect(store.getState().itinerary.activities).toHaveLength(1);
-    expect(store.getState().itinerary.activities[0].title).toBe(
-      "Visit Lake Kivu"
-    );
+    expect(restoredActivity?.title).toBe("Visit Lake Kivu");
     expect(store.getState().booking.traveller.name).toBe("Flavia");
   });
 
@@ -89,9 +95,18 @@ describe("Redux store persistence", () => {
       },
     });
 
-    const savedState = JSON.parse(
-      storage.get("rwanda-explorer-state")
-    );
+    const savedJson = storage.get("rwanda-explorer-state");
+
+    expect(savedJson).toBeDefined();
+
+    const savedState = JSON.parse(savedJson ?? "{}") as {
+      booking: {
+        traveller: {
+          name: string;
+          email: string;
+        };
+      };
+    };
 
     expect(savedState.booking.traveller.name).toBe("Flavia");
     expect(savedState.booking.traveller.email).toBe(
