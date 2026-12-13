@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useDebouncedValue } from "./hooks/useDebouncedValue";
 import { useToggle } from "./hooks/useToggle";
@@ -24,6 +25,7 @@ import { useAppDispatch, useAppSelector } from "./app/hooks";
 import heroImg from "./assets/hero.png";
 import { useDestinations } from "./api/useDestinations";
 import { useAuth } from "./context/useAuth";
+import { AppButton } from "./components/AppButton";
 
 import {
   activityAdded,
@@ -199,13 +201,14 @@ function App() {
                   Hello, {user.name}
                 </span>
 
-                <button
+                <AppButton
                   type="button"
+                  variant="secondary"
                   onClick={logout}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
+                  className="border border-slate-300 text-sm font-semibold"
                 >
                   Log out
-                </button>
+                </AppButton>
               </>
             ) : (
               <a
