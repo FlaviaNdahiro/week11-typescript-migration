@@ -1,6 +1,7 @@
-
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDebouncedValue } from "./hooks/useDebouncedValue";
+import { useToggle } from "./hooks/useToggle";
+import type { FormEvent } from "react";
 import {
   MapPin,
   Search,
@@ -16,6 +17,9 @@ import {
   CheckCircle2,
   LoaderCircle,
 } from "lucide-react";
+
+import type { Destination, DestinationType } from "./types/domain";
+import { useAppDispatch, useAppSelector } from "./app/hooks";
 
 import heroImg from "./assets/hero.png";
 import { useDestinations } from "./api/useDestinations";
@@ -46,15 +50,16 @@ import {
 
 import "./App.css";
 
-const formatRwf = (amount) =>
-  new Intl.NumberFormat("en-RW", {
+function formatRwf(amount: number): string {
+  return new Intl.NumberFormat("en-RW", {
     style: "currency",
     currency: "RWF",
     maximumFractionDigits: 0,
   }).format(amount || 0);
+}
 
 function App() {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const { user, login, logout } = useAuth();
 
   const {
@@ -64,36 +69,39 @@ function App() {
     error,
   } = useDestinations();
 
-  const activities = useSelector(selectActivities);
-  const totalBudget = useSelector(selectTotalBudget);
-  const spent = useSelector(selectSpent);
-  const remaining = useSelector(selectRemaining);
-  const overBudget = useSelector(selectOverBudget);
-  const budgetProgress = useSelector(selectBudgetProgress);
+  const activities = useAppSelector(selectActivities);
+  const totalBudget = useAppSelector(selectTotalBudget);
+  const spent = useAppSelector(selectSpent);
+  const remaining = useAppSelector(selectRemaining);
+  const overBudget = useAppSelector(selectOverBudget);
+  const budgetProgress = useAppSelector(selectBudgetProgress);
 
-  const bookingStatus = useSelector(selectBookingStatus);
-  const bookingReference = useSelector(selectBookingReference);
-  const booking = useSelector(selectBooking);
+  const bookingStatus = useAppSelector(selectBookingStatus);
+  const bookingReference = useAppSelector(selectBookingReference);
+  const booking = useAppSelector(selectBooking);
 
   const [search, setSearch] = useState("");
-  const [selectedType, setSelectedType] = useState("All");
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [selectedType, setSelectedType] = useState<
+    "All" | DestinationType
+  >("All");
   const [budgetInput, setBudgetInput] = useState(String(totalBudget));
   const [travellerName, setTravellerName] = useState("");
   const [travellerEmail, setTravellerEmail] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuOpen, , setMobileMenuOpen] = useToggle(false);
   const [loginName, setLoginName] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
 
-  const types = [
+  const types: Array<"All" | DestinationType> = [
     "All",
     ...new Set(destinations.map((destination) => destination.type)),
   ];
 
   const filteredDestinations = destinations.filter((destination) => {
     const matchesSearch =
-      destination.name.toLowerCase().includes(search.toLowerCase()) ||
-      destination.description.toLowerCase().includes(search.toLowerCase()) ||
-      destination.region.toLowerCase().includes(search.toLowerCase());
+      destination.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+      destination.description.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+      destination.region.toLowerCase().includes(debouncedSearch.toLowerCase());
 
     const matchesType =
       selectedType === "All" || destination.type === selectedType;
@@ -101,7 +109,7 @@ function App() {
     return matchesSearch && matchesType;
   });
 
-  function addToItinerary(destination) {
+  function addToItinerary(destination: Destination): void {
     dispatch(
       activityAdded({
         title: destination.name,
@@ -112,12 +120,17 @@ function App() {
     );
   }
 
-  function handleBudgetSubmit(event) {
+  function handleBudgetSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    dispatch(budgetSet(budgetInput));
+
+    const parsedBudget = Number(budgetInput);
+
+    if (Number.isFinite(parsedBudget) && parsedBudget >= 0) {
+      dispatch(budgetSet(parsedBudget));
+    }
   }
 
-  function handleBookingSubmit(event) {
+  function handleBookingSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
 
     if (!travellerName.trim() || !travellerEmail.trim()) {
@@ -134,7 +147,7 @@ function App() {
     dispatch(bookingSubmitted());
   }
 
-  function handleLogin(event) {
+  function handleLogin(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
 
     if (loginName.trim() && loginEmail.trim()) {
@@ -145,7 +158,6 @@ function App() {
   }
 
   const isBookingSubmitting = bookingStatus === "submitting";
-
   return (
     <div className="min-h-screen bg-[#f7f8f5] text-slate-800">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -844,7 +856,7 @@ function App() {
 
       <footer className="bg-emerald-950 px-5 py-7 text-center text-sm text-emerald-100/70">
         <p>
-          © 2026 Rwanda Explorer Trips. Discover more. Travel further.
+          (c) 2026 Rwanda Explorer Trips. Discover more. Travel further.
         </p>
       </footer>
     </div>
