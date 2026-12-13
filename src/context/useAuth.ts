@@ -5,7 +5,7 @@ import AuthContext from "./AuthContext";
 export function useAuth() {
   const context = useContext(AuthContext);
 
-  if (!context) {
+  if (context === null) {
     throw new Error("useAuth must be used inside AuthProvider");
   }
 
