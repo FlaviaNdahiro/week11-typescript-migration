@@ -1,6 +1,7 @@
-﻿import { z } from "zod";
+﻿
+import { z } from "zod";
 
-// Literal unions keep category values consistent across the application.
+// Destination categories and regions
 export const destinationTypeSchema = z.enum([
   "City",
   "Nature",
@@ -17,7 +18,7 @@ export const regionSchema = z.enum([
   "Western",
 ]);
 
-// Zod validates destination data and provides the TypeScript type.
+// Destination API validation
 export const destinationSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().min(1),
@@ -34,7 +35,7 @@ export type Destination = z.infer<typeof destinationSchema>;
 export type DestinationType = z.infer<typeof destinationTypeSchema>;
 export type Region = z.infer<typeof regionSchema>;
 
-// Traveller and itinerary domain types.
+// Traveller validation for booking API requests
 export const travellerSchema = z.object({
   name: z.string(),
   email: z.string().email(),
@@ -42,6 +43,7 @@ export const travellerSchema = z.object({
 
 export type Traveller = z.infer<typeof travellerSchema>;
 
+// Itinerary activity validation
 export const itineraryActivitySchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -52,11 +54,15 @@ export const itineraryActivitySchema = z.object({
   order: z.number(),
 });
 
-export const itineraryActivitiesSchema = z.array(itineraryActivitySchema);
+export const itineraryActivitiesSchema = z.array(
+  itineraryActivitySchema
+);
 
-export type ItineraryActivity = z.infer<typeof itineraryActivitySchema>;
+export type ItineraryActivity = z.infer<
+  typeof itineraryActivitySchema
+>;
 
-// Booking request and response validation.
+// Booking request and confirmation validation
 export const bookingPayloadSchema = z.object({
   traveller: travellerSchema,
   activities: itineraryActivitiesSchema.min(1),
@@ -73,20 +79,34 @@ export type BookingConfirmation = z.infer<
   typeof bookingConfirmationSchema
 >;
 
-// Reusable derived types using TypeScript utility types.
+// Booking status validation
+export const bookingStatusSchema = z.enum([
+  "idle",
+  "submitting",
+  "succeeded",
+  "failed",
+]);
+
+export type BookingStatus = z.infer<typeof bookingStatusSchema>;
+
+// Utility types using Pick, Omit, Partial, and Record
 export type DestinationSummary = Pick<
   Destination,
   "id" | "name" | "type" | "region" | "cost"
 >;
 
-export type TravellerUpdate = Partial<Pick<Traveller, "name" | "email">>;
+export type DestinationCardData = Omit<
+  Destination,
+  "description" | "image"
+>;
+
+export type TravellerUpdate = Partial<
+  Pick<Traveller, "name" | "email">
+>;
 
 export type DestinationById = Record<number, Destination>;
 
-export type BookingStatus =
-  | "idle"
-  | "submitting"
-  | "succeeded"
-  | "failed";
+// Checkout step and activity direction literal unions
+export type CheckoutStep = 1 | 2 | 3;
 
 export type ActivityDirection = "up" | "down";
