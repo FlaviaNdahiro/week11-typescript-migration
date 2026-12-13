@@ -1,5 +1,9 @@
+﻿import {
+  destinationsSchema,
+  type Destination,
+} from "../types/domain";
 
-export const destinations = [
+const destinationData: Destination[] = [
   {
     id: 1,
     name: "Kigali",
@@ -56,7 +60,9 @@ export const destinations = [
   },
 ];
 
-export async function fetchDestinations() {
-  await new Promise((resolve) => setTimeout(resolve, 500));
+export const destinations = destinationsSchema.parse(destinationData);
+
+export async function fetchDestinations(): Promise<Destination[]> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 500));
   return destinations;
 }

@@ -1,9 +1,38 @@
 
-import { createSlice, nanoid } from "@reduxjs/toolkit";
-import { bookingSubmitted } from "../booking/bookingSlice";
-import { loggedOut } from "../../app/actions";
+import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
 
-const initialState = {
+import type { ItineraryActivity } from "../../types/domain";
+import type { RootState } from "../../app/store";
+import { loggedOut } from "../../app/actions";
+import { bookingSubmitted } from "../booking/bookingSlice";
+
+interface ItineraryState {
+  activities: ItineraryActivity[];
+}
+
+interface ActivityAddedInput {
+  title: string;
+  dayId: string;
+  cost?: number;
+  image?: string;
+}
+
+interface ActivityMovedPayload {
+  id: string;
+  dayId: string;
+}
+
+interface ActivityReorderedPayload {
+  id: string;
+  direction: "up" | "down";
+}
+
+interface ActivityNoteUpdatedPayload {
+  id: string;
+  notes: string;
+}
+
+const initialState: ItineraryState = {
   activities: [],
 };
 
@@ -13,32 +42,46 @@ const itinerarySlice = createSlice({
 
   reducers: {
     activityAdded: {
-      reducer(state, action) {
+      reducer(
+        state,
+        action: PayloadAction<ItineraryActivity>
+      ) {
         state.activities.push(action.payload);
       },
 
-      prepare({ title, dayId, cost = 0, image = "" }) {
-        return {
-          payload: {
-            id: nanoid(),
-            title,
-            dayId,
-            cost: Number(cost) || 0,
-            image,
-            notes: "",
-            order: Date.now(),
-          },
+      prepare({
+        title,
+        dayId,
+        cost = 0,
+        image = "",
+      }: ActivityAddedInput) {
+        const activity: ItineraryActivity = {
+          id: nanoid(),
+          title,
+          dayId,
+          cost: Number(cost) || 0,
+          image,
+          notes: "",
+          order: Date.now(),
         };
+
+        return { payload: activity };
       },
     },
 
-    activityRemoved(state, action) {
+    activityRemoved(
+      state,
+      action: PayloadAction<string>
+    ) {
       state.activities = state.activities.filter(
         (activity) => activity.id !== action.payload
       );
     },
 
-    activityMoved(state, action) {
+    activityMoved(
+      state,
+      action: PayloadAction<ActivityMovedPayload>
+    ) {
       const { id, dayId } = action.payload;
 
       const activity = state.activities.find(
@@ -51,14 +94,19 @@ const itinerarySlice = createSlice({
       }
     },
 
-    activityReordered(state, action) {
+    activityReordered(
+      state,
+      action: PayloadAction<ActivityReorderedPayload>
+    ) {
       const { id, direction } = action.payload;
 
       const activity = state.activities.find(
         (item) => item.id === id
       );
 
-      if (!activity) return;
+      if (!activity) {
+        return;
+      }
 
       const dayActivities = state.activities
         .filter((item) => item.dayId === activity.dayId)
@@ -80,12 +128,19 @@ const itinerarySlice = createSlice({
 
       const other = dayActivities[targetIndex];
 
+      if (!other) {
+        return;
+      }
+
       const temporaryOrder = activity.order;
       activity.order = other.order;
       other.order = temporaryOrder;
     },
 
-    activityNoteUpdated(state, action) {
+    activityNoteUpdated(
+      state,
+      action: PayloadAction<ActivityNoteUpdatedPayload>
+    ) {
       const { id, notes } = action.payload;
 
       const activity = state.activities.find(
@@ -118,11 +173,10 @@ export const {
   itineraryCleared,
 } = itinerarySlice.actions;
 
-// Selectors
-export const selectActivities = (state) =>
+export const selectActivities = (state: RootState) =>
   state.itinerary.activities;
 
-export const selectActivityCount = (state) =>
+export const selectActivityCount = (state: RootState) =>
   state.itinerary.activities.length;
 
 export default itinerarySlice.reducer;

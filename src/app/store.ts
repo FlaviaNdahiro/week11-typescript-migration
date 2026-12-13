@@ -1,3 +1,4 @@
+
 import { configureStore } from "@reduxjs/toolkit";
 
 import itineraryReducer from "../features/itinerary/itinerarySlice";
@@ -6,23 +7,38 @@ import bookingReducer from "../features/booking/bookingSlice";
 
 const STORAGE_KEY = "rwanda-explorer-state";
 
-function loadState() {
+const rootReducer = {
+  itinerary: itineraryReducer,
+  budget: budgetReducer,
+  booking: bookingReducer,
+};
+
+export type RootState = {
+  itinerary: ReturnType<typeof itineraryReducer>;
+  budget: ReturnType<typeof budgetReducer>;
+  booking: ReturnType<typeof bookingReducer>;
+};
+
+function loadState(): RootState | undefined {
   try {
     const savedState = localStorage.getItem(STORAGE_KEY);
-    return savedState ? JSON.parse(savedState) : undefined;
+
+    if (!savedState) {
+      return undefined;
+    }
+
+    return JSON.parse(savedState) as RootState;
   } catch {
     return undefined;
   }
 }
 
 export const store = configureStore({
-  reducer: {
-    itinerary: itineraryReducer,
-    budget: budgetReducer,
-    booking: bookingReducer,
-  },
+  reducer: rootReducer,
   preloadedState: loadState(),
 });
+
+export type AppDispatch = typeof store.dispatch;
 
 store.subscribe(() => {
   try {
@@ -34,3 +50,4 @@ store.subscribe(() => {
     console.error("Could not save application state:", error);
   }
 });
+
